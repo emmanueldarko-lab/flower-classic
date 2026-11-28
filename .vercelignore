@@ -1,11 +1,9 @@
+# Do not upload local environments or Git metadata
+.venv/
 venv/
 __pycache__/
-*.pyc
-node_modules/
+*.py[cod]
+.git/
 .vercel/
-
-.venv/
-
-.venv/
 
 .venv/

@@ -1,11 +1,14 @@
+# Python environments and generated files
+.venv/
 venv/
 __pycache__/
-*.pyc
-node_modules/
+*.py[cod]
+
+# Vercel
 .vercel/
 
-.venv/
-
-.venv/
+# OS/editor files
+.DS_Store
+.vscode/
 
 .venv/
