@@ -1,21 +1,40 @@
 """Iris Flower Classification - prediction API (FastAPI on Vercel). No authentication."""
+import os
+import traceback
 from pathlib import Path
 
 import joblib
 import pandas as pd
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "best_iris_model.joblib"
+MODEL_FILE = "best_iris_model.joblib"
+HERE = Path(__file__).resolve().parent
+CANDIDATES = [
+    HERE.parent / "models" / MODEL_FILE,
+    HERE / "models" / MODEL_FILE,
+    Path.cwd() / "models" / MODEL_FILE,
+    Path("/var/task/models") / MODEL_FILE,
+]
 
 app = FastAPI(title="Iris Classifier")
 _bundle = None
 
 
+def find_model():
+    for path in CANDIDATES:
+        if path.exists():
+            return path
+    raise FileNotFoundError(
+        "Model file not found. Looked in: " + ", ".join(str(p) for p in CANDIDATES)
+    )
+
+
 def get_bundle():
     global _bundle
     if _bundle is None:
-        _bundle = joblib.load(MODEL_PATH)
+        _bundle = joblib.load(find_model())
     return _bundle
 
 
@@ -29,8 +48,21 @@ class Flower(BaseModel):
 
 @app.get("/api/health")
 def health():
-    get_bundle()
-    return {"status": "ok"}
+    try:
+        get_bundle()
+        return {"status": "ok"}
+    except Exception as exc:
+        return JSONResponse(
+            status_code=500,
+            content={
+                "status": "error",
+                "error": f"{type(exc).__name__}: {exc}",
+                "trace": traceback.format_exc().splitlines()[-6:],
+                "file": str(HERE),
+                "cwd": os.getcwd(),
+                "parent_contents": sorted(os.listdir(HERE.parent))[:40],
+            },
+        )
 
 
 @app.post("/api/predict")
